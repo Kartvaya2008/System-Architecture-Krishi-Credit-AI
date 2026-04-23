@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Krishi-Credit AI — Internal Architecture</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+
+:root {
+  --bg:        #f6f7f9;
+  --surface:   #ffffff;
+  --surface2:  #f0f2f6;
+  --border:    #e2e6ef;
+  --border2:   #c9d0de;
+  --text:      #18243a;
+  --text2:     #4a5568;
+  --text3:     #8896ae;
+  --mono:      'IBM Plex Mono', monospace;
+  --sans:      'DM Sans', sans-serif;
+
+  --blue:      #2855a0;
+  --blue-bg:   #eef2fb;
+  --blue-mid:  #b8caee;
+  --green:     #1a7a4a;
+  --green-bg:  #eaf6f0;
+  --green-mid: #a8ddc0;
+  --amber:     #a05c10;
+  --amber-bg:  #fef6ec;
+  --amber-mid: #f0c88a;
+  --teal:      #0e6e7a;
+  --teal-bg:   #e8f7f9;
+  --teal-mid:  #96dae2;
+  --violet:    #5a2fa0;
+  --violet-bg: #f2eefb;
+  --violet-mid:#c8b4ee;
+  --rose:      #a01e3a;
+  --rose-bg:   #fbeef2;
+  --rose-mid:  #e8a8b8;
+  --slate:     #3d5068;
+  --slate-bg:  #edf0f4;
+  --slate-mid: #b4c0ce;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding: 48px 16px 80px;
+}
+
+/* ── PAGE HEADER ── */
+.page-header {
+  max-width: 760px;
+  margin: 0 auto 52px;
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  border-bottom: 2px solid var(--border);
+  padding-bottom: 28px;
+}
+.page-header-icon {
+  width: 48px; height: 48px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: var(--green-bg);
+  border: 1.5px solid var(--green-mid);
+  border-radius: 10px;
+  font-size: 1.35rem;
+}
+.page-header-text {}
+.page-header-eyebrow {
+  font-family: var(--mono);
+  font-size: .65rem;
+  font-weight: 500;
+  color: var(--blue);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.page-header-eyebrow::before {
+  content: '';
+  display: inline-block;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: pulse 2.4s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%,100%{opacity:1} 50%{opacity:.3}
+}
+.page-header-title {
+  font-size: clamp(1.3rem, 3vw, 1.85rem);
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -.02em;
+  line-height: 1.15;
+  margin-bottom: 8px;
+}
+.page-header-desc {
+  font-size: .88rem;
+  color: var(--text2);
+  line-height: 1.65;
+  font-weight: 400;
+  max-width: 480px;
+}
+
+/* ── LAYOUT ── */
+.layout {
+  max-width: 760px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 180px;
+  gap: 0 32px;
+}
+.flow-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.side-col {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding-top: 108px;
+  position: relative;
+}
+
+/* ── STEP CARD ── */
+.step {
+  width: 100%;
+  position: relative;
+  animation: fadeIn .5s ease both;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.step:nth-child(1)  { animation-delay: .05s; }
+.step:nth-child(3)  { animation-delay: .12s; }
+.step:nth-child(5)  { animation-delay: .19s; }
+.step:nth-child(7)  { animation-delay: .26s; }
+.step:nth-child(9)  { animation-delay: .33s; }
+.step:nth-child(11) { animation-delay: .40s; }
+.step:nth-child(13) { animation-delay: .47s; }
+
+.card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 18px 16px 54px;
+  position: relative;
+  box-shadow: 0 1px 4px rgba(24,36,58,.05), 0 4px 16px rgba(24,36,58,.04);
+  transition: box-shadow .2s ease, border-color .2s ease;
+}
+.card:hover {
+  box-shadow: 0 2px 8px rgba(24,36,58,.08), 0 6px 24px rgba(24,36,58,.07);
+  border-color: var(--border2);
+}
+
+/* left accent */
+.card::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 10px; bottom: 10px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--c-accent, var(--blue));
+}
+
+/* step number badge */
+.card .step-num {
+  position: absolute;
+  left: 14px;
+  top: 16px;
+  width: 26px; height: 26px;
+  border-radius: 6px;
+  background: var(--c-bg, var(--blue-bg));
+  border: 1.5px solid var(--c-mid, var(--blue-mid));
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-size: .68rem;
+  font-weight: 600;
+  color: var(--c-accent, var(--blue));
+}
+
+.card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+.card-title {
+  font-size: .92rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.3;
+}
+.card-role {
+  font-family: var(--mono);
+  font-size: .6rem;
+  font-weight: 500;
+  color: var(--c-accent, var(--blue));
+  background: var(--c-bg, var(--blue-bg));
+  border: 1px solid var(--c-mid, var(--blue-mid));
+  border-radius: 5px;
+  padding: 2px 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.card-desc {
+  font-size: .8rem;
+  color: var(--text2);
+  line-height: 1.65;
+  font-weight: 400;
+}
+.card-assigned {
+  margin-top: 9px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--mono);
+  font-size: .6rem;
+  color: var(--text3);
+}
+.card-assigned::before {
+  content: 'Assigned to:';
+  font-weight: 600;
+  color: var(--text2);
+}
+
+/* ── ARROW ── */
+.arrow-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0 0 0 26px;
+  gap: 0;
+  pointer-events: none;
+}
+.arrow-shaft {
+  width: 2px;
+  height: 26px;
+  background: linear-gradient(to bottom, var(--border2), var(--blue));
+  opacity: .45;
+  position: relative;
+}
+.arrow-shaft::after {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 7px solid rgba(40,85,160,.4);
+}
+.arrow-label {
+  font-family: var(--mono);
+  font-size: .58rem;
+  color: var(--text3);
+  letter-spacing: .07em;
+  padding: 2px 7px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  margin-top: 10px;
+  margin-left: -1px;
+}
+
+/* ── DECISION SPLIT ── */
+.decision-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+.decision-row .card { padding: 14px 14px 14px 44px; }
+.decision-row .step-num { left: 10px; top: 14px; width: 22px; height: 22px; font-size: .6rem; }
+
+.split-connector {
+  display: flex;
+  align-items: center;
+  padding: 0 0 0 26px;
+  height: 30px;
+  position: relative;
+}
+.split-line-left {
+  position: absolute;
+  left: 27px; top: 0;
+  width: 2px; height: 15px;
+  background: rgba(40,85,160,.35);
+}
+.split-line-right {
+  position: absolute;
+  right: 25%; top: 0;
+  width: 2px; height: 15px;
+  background: rgba(40,85,160,.35);
+}
+.split-h-line {
+  position: absolute;
+  left: 27px; top: 15px;
+  right: 25%;
+  height: 2px;
+  background: rgba(40,85,160,.25);
+}
+
+.merge-connector {
+  padding: 0 0 0 26px;
+  height: 30px;
+  position: relative;
+}
+.merge-line-left {
+  position: absolute;
+  left: 27px; bottom: 0;
+  width: 2px; height: 15px;
+  background: rgba(40,85,160,.35);
+}
+.merge-line-right {
+  position: absolute;
+  right: 25%; bottom: 0;
+  width: 2px; height: 15px;
+  background: rgba(40,85,160,.35);
+}
+.merge-h-line {
+  position: absolute;
+  left: 27px; top: 15px;
+  right: 25%;
+  height: 2px;
+  background: rgba(40,85,160,.25);
+}
+.merge-down {
+  position: absolute;
+  left: 27px; top: 15px;
+  width: 2px; height: 16px;
+  background: linear-gradient(to bottom, rgba(40,85,160,.35), rgba(40,85,160,.6));
+}
+.merge-down::after {
+  content: '';
+  position: absolute;
+  bottom: -6px; left: 50%;
+  transform: translateX(-50%);
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 7px solid rgba(40,85,160,.4);
+}
+
+/* ── SECTION LABEL ── */
+.section-label {
+  font-family: var(--mono);
+  font-size: .6rem;
+  font-weight: 600;
+  color: var(--text3);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  margin: 0 0 8px 0;
+  padding-left: 26px;
+}
+
+/* ── SIDE DATABASE ── */
+.db-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  box-shadow: 0 1px 4px rgba(24,36,58,.04);
+  position: relative;
+}
+.db-card::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 10px; bottom: 10px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--slate);
+}
+.db-icon {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  background: var(--slate-bg);
+  border: 1.5px solid var(--slate-mid);
+  display: grid;
+  place-items: center;
+  font-size: .9rem;
+  margin-bottom: 8px;
+}
+.db-title {
+  font-size: .8rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.db-desc {
+  font-size: .72rem;
+  color: var(--text2);
+  line-height: 1.55;
+}
+.db-tag {
+  margin-top: 8px;
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: .58rem;
+  font-weight: 600;
+  color: var(--slate);
+  background: var(--slate-bg);
+  border: 1px solid var(--slate-mid);
+  border-radius: 5px;
+  padding: 2px 7px;
+}
+.db-connections {
+  margin-top: 12px;
+  border-top: 1px dashed var(--border2);
+  padding-top: 10px;
+}
+.db-conn-title {
+  font-family: var(--mono);
+  font-size: .58rem;
+  font-weight: 600;
+  color: var(--text3);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.db-conn-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: .7rem;
+  color: var(--text2);
+  margin-bottom: 4px;
+}
+.db-conn-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.db-dashes {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0;
+}
+.db-dashes svg { opacity: .5; }
+
+/* ── LEGEND ── */
+.legend {
+  max-width: 760px;
+  margin: 48px auto 0;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 20px 22px;
+  box-shadow: 0 1px 4px rgba(24,36,58,.04);
+}
+.legend-title {
+  font-family: var(--mono);
+  font-size: .62rem;
+  font-weight: 600;
+  color: var(--text3);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+.legend-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: .76rem;
+  color: var(--text2);
+}
+.legend-dot {
+  width: 8px; height: 8px;
+  border-radius: 2px;
+}
+.legend-sep {
+  width: 100%;
+  height: 1px;
+  background: var(--border);
+  margin: 10px 0;
+}
+.legend-note {
+  font-size: .75rem;
+  color: var(--text3);
+  line-height: 1.6;
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 640px) {
+  .layout { grid-template-columns: 1fr; }
+  .side-col { display: none; }
+  .decision-row { grid-template-columns: 1fr; }
+  .split-connector, .merge-connector, .split-line-right, .split-line-left, .split-h-line,
+  .merge-line-right, .merge-line-left, .merge-h-line { display: none; }
+  .page-header { flex-direction: column; gap: 12px; }
+}
+</style>
+</head>
+<body>
+
+<!-- PAGE HEADER -->
+<header class="page-header">
+  <div class="page-header-icon">K</div>
+  <div class="page-header-text">
+    <div class="page-header-eyebrow">Internal Docs &mdash; System Architecture</div>
+    <div class="page-header-title">Krishi-Credit AI</div>
+    <div class="page-header-desc">End-to-end data flow from farmer input to loan decision. Use this reference to understand system responsibilities and handoffs between each component.</div>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- MAIN FLOW COLUMN -->
+  <div class="flow-col">
+
+    <!-- STEP 1 -->
+    <div class="step">
+      <div class="card" style="--c-accent:var(--green);--c-bg:var(--green-bg);--c-mid:var(--green-mid);">
+        <div class="step-num">01</div>
+        <div class="card-header">
+          <div class="card-title">Farmer / Mobile App</div>
+          <div class="card-role" style="--c-accent:var(--green);--c-bg:var(--green-bg);--c-mid:var(--green-mid);">Frontend</div>
+        </div>
+        <div class="card-desc">Farmer enters personal and farm details, selects their farm location on a map, and taps "Analyze My Farm" to submit. App handles input validation before sending.</div>
+        <div class="card-assigned">Flutter Developer</div>
+      </div>
+    </div>
+
+    <div class="arrow-wrap">
+      <div class="arrow-shaft"></div>
+      <div class="arrow-label">User Data &rarr; HTTPS POST</div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="step">
+      <div class="card" style="--c-accent:var(--blue);--c-bg:var(--blue-bg);--c-mid:var(--blue-mid);">
+        <div class="step-num">02</div>
+        <div class="card-header">
+          <div class="card-title">Backend API</div>
+          <div class="card-role">FastAPI</div>
+        </div>
+        <div class="card-desc">Receives the request, validates and persists data to the database, then dispatches processing tasks to the AI system. Manages job queue and tracks request state.</div>
+        <div class="card-assigned">Backend Developer</div>
+      </div>
+    </div>
+
+    <div class="arrow-wrap">
+      <div class="arrow-shaft"></div>
+      <div class="arrow-label">Process Request &rarr; dispatch to AI</div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="step">
+      <div class="card" style="--c-accent:var(--violet);--c-bg:var(--violet-bg);--c-mid:var(--violet-mid);">
+        <div class="step-num">03</div>
+        <div class="card-header">
+          <div class="card-title">AI Processing System</div>
+          <div class="card-role" style="--c-accent:var(--violet);--c-bg:var(--violet-bg);--c-mid:var(--violet-mid);">ML Pipeline</div>
+        </div>
+        <div class="card-desc">Fetches satellite imagery and computes NDVI (crop health index). Retrieves 7-day weather forecast and local mandi market prices. Runs models to assess risk and estimate income.</div>
+        <div class="card-assigned">AI / ML Developer</div>
+      </div>
+    </div>
+
+    <div class="arrow-wrap">
+      <div class="arrow-shaft"></div>
+      <div class="arrow-label">Generate Report &rarr; return scores</div>
+    </div>
+
+    <!-- STEP 4 -->
+    <div class="step">
+      <div class="card" style="--c-accent:var(--amber);--c-bg:var(--amber-bg);--c-mid:var(--amber-mid);">
+        <div class="step-num">04</div>
+        <div class="card-header">
+          <div class="card-title">Trust Score &amp; Report</div>
+          <div class="card-role" style="--c-accent:var(--amber);--c-bg:var(--amber-bg);--c-mid:var(--amber-mid);">AI + Backend</div>
+        </div>
+        <div class="card-desc">AI output is assembled into a structured report: crop health score, expected seasonal income, and a trust score from 0 to 100. Report is compiled as a PDF and stored.</div>
+        <div class="card-assigned">AI Dev + Backend Dev</div>
+      </div>
+    </div>
+
+    <div class="arrow-wrap">
+      <div class="arrow-shaft"></div>
+      <div class="arrow-label">Send to Bank &rarr; report delivery</div>
+    </div>
+
+    <!-- STEP 5 -->
+    <div class="step">
+      <div class="card" style="--c-accent:var(--teal);--c-bg:var(--teal-bg);--c-mid:var(--teal-mid);">
+        <div class="step-num">05</div>
+        <div class="card-header">
+          <div class="card-title">Bank Dashboard</div>
+          <div class="card-role" style="--c-accent:var(--teal);--c-bg:var(--teal-bg);--c-mid:var(--teal-mid);">Web App</div>
+        </div>
+        <div class="card-desc">Bank officer logs into the web dashboard to review the AI-generated report. Displays trust score, farm details, risk classification, and a recommended loan range for the officer.</div>
+        <div class="card-assigned">Web Developer (React)</div>
+      </div>
+    </div>
+
+    <div class="arrow-wrap">
+      <div class="arrow-shaft"></div>
+      <div class="arrow-label">Decision &rarr; officer submits outcome</div>
+    </div>
+
+    <!-- STEP 6 — Loan Decision split -->
+    <p class="section-label">Loan decision outcome</p>
+
+    <div class="split-connector">
+      <div class="split-line-left"></div>
+      <div class="split-h-line"></div>
+      <div class="split-line-right"></div>
+    </div>
+
+    <div class="step" style="width:100%">
+      <div class="decision-row">
+
+        <div class="card" style="--c-accent:var(--green);--c-bg:var(--green-bg);--c-mid:var(--green-mid);">
+          <div class="step-num" style="width:22px;height:22px;font-size:.58rem;left:10px;">6A</div>
+          <div class="card-header">
+            <div class="card-title" style="font-size:.86rem;">Approved</div>
+            <div class="card-role" style="font-size:.56rem;--c-accent:var(--green);--c-bg:var(--green-bg);--c-mid:var(--green-mid);">Bank</div>
+          </div>
+          <div class="card-desc" style="font-size:.76rem;">Loan amount and EMI repayment schedule are generated and confirmed.</div>
+        </div>
+
+        <div class="card" style="--c-accent:var(--rose);--c-bg:var(--rose-bg);--c-mid:var(--rose-mid);">
+          <div class="step-num" style="width:22px;height:22px;font-size:.58rem;left:10px;">6B</div>
+          <div class="card-header">
+            <div class="card-title" style="font-size:.86rem;">Rejected</div>
+            <div class="card-role" style="font-size:.56rem;--c-accent:var(--rose);--c-bg:var(--rose-bg);--c-mid:var(--rose-mid);">Bank</div>
+          </div>
+          <div class="card-desc" style="font-size:.76rem;">Rejection reason is recorded and will be surfaced to the farmer in the app.</div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="merge-connector">
+      <div class="merge-line-left"></div>
+      <div class="merge-h-line"></div>
+      <div class="merge-line-right"></div>
+      <div class="merge-down"></div>
+    </div>
+
+    <div class="arrow-wrap" style="padding-left:26px;">
+      <div class="arrow-label" style="margin-top:4px;">Status Update &rarr; push to farmer</div>
+    </div>
+
+    <!-- STEP 7 -->
+    <div class="step">
+      <div class="card" style="--c-accent:var(--green);--c-bg:var(--green-bg);--c-mid:var(--green-mid); background:linear-gradient(to right, #f4fbf7, #ffffff);">
+        <div class="step-num">07</div>
+        <div class="card-header">
+          <div class="card-title">Notification to Farmer</div>
+          <div class="card-role" style="--c-accent:var(--green);--c-bg:var(--green-bg);--c-mid:var(--green-mid);">Backend + App</div>
+        </div>
+        <div class="card-desc">Farmer receives a push notification with the final loan status, approved amount (if applicable), rejection reason (if declined), and a direct contact link to the bank officer.</div>
+        <div class="card-assigned">Backend Dev + Flutter Dev</div>
+      </div>
+    </div>
+
+  </div><!-- /flow-col -->
+
+  <!-- SIDE COLUMN: DATABASE -->
+  <div class="side-col">
+
+    <div class="db-card">
+      <div class="db-icon">D</div>
+      <div class="db-title">Database</div>
+      <div class="db-desc">Stores all persistent system data — farmer profiles, farm records, AI reports, and loan history.</div>
+      <span class="db-tag">PostgreSQL</span>
+
+      <div class="db-connections">
+        <div class="db-conn-title">Connects to</div>
+        <div class="db-conn-item">
+          <div class="db-conn-dot" style="background:var(--blue)"></div>
+          Backend API &mdash; read/write
+        </div>
+        <div class="db-conn-item">
+          <div class="db-conn-dot" style="background:var(--violet)"></div>
+          AI System &mdash; read results
+        </div>
+        <div class="db-conn-item">
+          <div class="db-conn-dot" style="background:var(--teal)"></div>
+          Bank Dashboard &mdash; read reports
+        </div>
+      </div>
+    </div>
+
+    <div class="db-dashes">
+      <svg width="2" height="48">
+        <line x1="1" y1="0" x2="1" y2="48" stroke="var(--slate-mid)" stroke-width="1.5" stroke-dasharray="5 4"/>
+      </svg>
+    </div>
+    <div style="font-family:var(--mono);font-size:.6rem;color:var(--text3);text-align:center;padding:4px 8px;background:var(--slate-bg);border:1px dashed var(--slate-mid);border-radius:6px;letter-spacing:.06em;">
+      Stores all data
+    </div>
+
+  </div>
+
+</div><!-- /layout -->
+
+<!-- LEGEND -->
+<div class="legend">
+  <div class="legend-title">Component Legend</div>
+  <div class="legend-grid">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Farmer App (Flutter)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div>Backend API (FastAPI)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--violet)"></div>AI / ML Pipeline</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div>Trust Score Report</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--teal)"></div>Bank Dashboard (React)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--rose)"></div>Loan Rejected Path</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--slate)"></div>Database (PostgreSQL)</div>
+  </div>
+  <div class="legend-sep"></div>
+  <div class="legend-note">
+    Each card shows the component name, a short description of its role, and the team member assigned to it.
+    Arrow labels indicate what data is passed and in which direction.
+    The database sits outside the main flow and is read or written by multiple components.
+  </div>
+</div>
+
+</body>
+</html>
